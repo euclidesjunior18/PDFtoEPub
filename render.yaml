@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: pdftoepub-kindle
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MAX_UPLOAD_MB
+        value: "100"
+      - key: MAX_WORKERS
+        value: "1"
+      - key: OCR_DPI
+        value: "150"
+      - key: JOB_TTL_SECONDS
+        value: "1800"

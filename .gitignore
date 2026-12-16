@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & local runtime storage
+.env
+instance/
+tmp/
+*.epub
+MagPi86.pdf
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

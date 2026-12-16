@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <h1>Converta PDF para EPUB pronto para o seu Kindle</h1>
+  <p class="hero-lead">
+    Extração inteligente de texto, capítulos e ilustrações — com
+    <strong>OCR automático</strong> para transformar PDFs escaneados ou imagens com texto
+    em livros fluídos e confortáveis de ler.
+  </p>
+</section>
+
+<section class="card converter-card">
+  <form id="convert-form" novalidate data-max-mb="{{ max_upload_mb }}">
+    <!-- Dropzone -->
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar arquivo PDF">
+      <input
+        id="pdf-input"
+        name="file"
+        type="file"
+        accept=".pdf,application/pdf"
+        class="sr-only"
+      />
+      <div class="dropzone-empty" id="dropzone-empty">
+        <div class="upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </div>
+        <p class="dropzone-title">Arraste seu arquivo PDF aqui</p>
+        <p class="dropzone-hint">
+          ou <span class="link-accent">clique para escolher</span> (máximo {{ max_upload_mb }} MB)
+        </p>
+      </div>
+
+      <div class="dropzone-selected hidden" id="dropzone-selected">
+        <div class="file-badge">PDF</div>
+        <div class="file-meta">
+          <strong id="selected-filename">arquivo.pdf</strong>
+          <span id="selected-filesize">0 MB</span>
+        </div>
+        <button type="button" id="clear-file-btn" class="btn-ghost" title="Remover arquivo">
+          Trocar arquivo
+        </button>
+      </div>
+    </div>
+
+    <!-- Conversion Options -->
+    <div class="options-panel">
+      <div class="options-header">
+        <h2>Opções de conversão e otimização Kindle</h2>
+        <span class="hint-text">Deixe título e autor em branco para detectar automaticamente</span>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span>Título do livro (opcional)</span>
+          <input type="text" name="title" id="opt-title" placeholder="Ex.: Meu Livro Digital" maxlength="200" />
+        </label>
+
+        <label class="field">
+          <span>Autor (opcional)</span>
+          <input type="text" name="author" id="opt-author" placeholder="Ex.: Nome do Autor" maxlength="200" />
+        </label>
+
+        <label class="field">
+          <span>Idioma do e-book</span>
+          <select name="language" id="opt-language">
+            <option value="pt-BR" selected>Português (Brasil)</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Reconhecimento de texto em imagens (OCR)</span>
+          <select name="ocr_mode" id="opt-ocr-mode">
+            <option value="auto" selected>Automático — detecta páginas escaneadas / imagens</option>
+            <option value="force">Forçar OCR em todas as páginas (PDFs escaneados)</option>
+            <option value="off">Somente texto nativo (mais rápido)</option>
+          </select>
+        </label>
+      </div>
+
+      <details class="advanced-options">
+        <summary>Configurações avançadas (intervalo de páginas, imagens e OCR interno)</summary>
+        <div class="advanced-body">
+          <div class="form-grid range-grid">
+            <label class="field">
+              <span>Página inicial (opcional)</span>
+              <input type="number" name="start_page" id="opt-start-page" min="1" placeholder="1" />
+            </label>
+            <label class="field">
+              <span>Página final (opcional)</span>
+              <input type="number" name="end_page" id="opt-end-page" min="1" placeholder="Última" />
+            </label>
+          </div>
+
+          <div class="checkbox-grid">
+            <label class="check-item">
+              <input type="checkbox" name="include_images" value="true" checked />
+              <span>Incluir ilustrações otimizadas para Kindle (RGB compacto)</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="generate_cover" value="true" checked />
+              <span>Usar a 1ª página como capa na biblioteca do Kindle</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="remove_headers_footers" value="true" checked />
+              <span>Remover cabeçalhos, rodapés e números de página repetitivos</span>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" name="ocr_embedded_images" value="true" />
+              <span>Extrair também texto de imagens embutidas em páginas híbridas (OCR extra)</span>
+            </label>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- Error Alert -->
+    <div id="error-banner" class="alert alert-error hidden" role="alert"></div>
+
+    <!-- Submit Action -->
+    <div class="actions-row">
+      <button type="submit" id="convert-btn" class="btn-primary" disabled>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+        <span id="convert-btn-label">Converter para EPUB</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Live Progress Panel -->
+  <div id="progress-section" class="progress-section hidden" aria-live="polite">
+    <div class="progress-header">
+      <div>
+        <span class="status-dot" id="status-dot"></span>
+        <strong id="progress-stage">Enviando arquivo PDF...</strong>
+      </div>
+      <span id="progress-percent" class="progress-percent">0%</span>
+    </div>
+
+    <div
+      class="progress-track"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      id="progress-bar-role"
+    >
+      <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+    </div>
+
+    <div class="progress-meta">
+      <span id="progress-pages">Preparando processamento...</span>
+      <span id="progress-elapsed">0s</span>
+    </div>
+  </div>
+
+  <!-- Result & Download Panel -->
+  <div id="result-section" class="result-section hidden" aria-live="polite">
+    <div class="result-header">
+      <div class="success-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+      <div>
+        <h3>Seu EPUB está pronto para o Kindle!</h3>
+        <p id="result-filename" class="result-filename"></p>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-box">
+        <span class="stat-label">Páginas</span>
+        <strong id="stat-pages">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Páginas c/ OCR</span>
+        <strong id="stat-ocr">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Capítulos</span>
+        <strong id="stat-chapters">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Imagens</span>
+        <strong id="stat-images">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Palavras</span>
+        <strong id="stat-words">0</strong>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Tamanho EPUB</span>
+        <strong id="stat-size">0 KB</strong>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <a id="download-btn" href="#" class="btn-download" download>
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Baixar arquivo EPUB
+      </a>
+      <button type="button" id="reset-btn" class="btn-secondary">
+        Converter outro PDF
+      </button>
+    </div>
+
+    <div class="kindle-tip">
+      <strong>Dica Kindle:</strong> Envie o arquivo <code>.epub</code> diretamente pelo site oficial
+      <em>Send to Kindle</em> (amazon.com.br/sendtokindle) ou pelo app Kindle no celular/PC — fontes,
+      modo escuro, tamanho da letra e capa funcionam nativamente.
+    </div>
+  </div>
+</section>
+
+<section class="features-grid">
+  <article class="feature-card">
+    <h3>OCR inteligente para PDFs em imagem</h3>
+    <p>
+      Detecta automaticamente páginas escaneadas ou sem texto selecionável e aplica OCR latino
+      (português, inglês e mais) reconstruindo títulos e parágrafos.
+    </p>
+  </article>
+  <article class="feature-card">
+    <h3>Leitura fluída no Kindle</h3>
+    <p>
+      CSS reflutável sem travar fonte, tamanho ou tema (Claro, Sépia, Escuro), além de sumário
+      duplo (EPUB3 NAV + EPUB2 NCX) e capa RGB validada.
+    </p>
+  </article>
+  <article class="feature-card">
+    <h3>Reflow de colunas e hifens</h3>
+    <p>
+      Reorganiza layouts em múltiplas colunas (como revistas e artigos), corrige quebras com
+      hífen e remove rodapés repetitivos automaticamente.
+    </p>
+  </article>
+</section>
+{% endblock %}

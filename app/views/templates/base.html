@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PDF para EPUB — Conversor Kindle com OCR{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M9 7h6" />
+            <path d="M9 11h6" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">PDFtoEPUB</span>
+          <span class="brand-sub">Kindle &amp; OCR Studio</span>
+        </div>
+      </div>
+      <div class="topbar-badges">
+        <span class="pill pill-kindle">100% Kindle Ready</span>
+        <span class="pill pill-ocr">OCR Integrado</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <p>
+        EPUB3/EPUB2 válido com sumário navegável, capa RGB e CSS fluído para
+        <strong>Amazon Kindle</strong>, Send to Kindle e Calibre.
+      </p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
