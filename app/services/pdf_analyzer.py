@@ -6,6 +6,7 @@ table of contents, cover image, and seamlessly invokes OCR on scanned/image page
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import html
 import io
@@ -246,6 +247,9 @@ class PdfAnalyzer:
                     )
                 )
 
+                if step % 20 == 0:
+                    gc.collect()
+
             if on_progress:
                 on_progress(86, "Organizando capítulos e imagens...", selected_count, selected_count)
 
@@ -289,8 +293,10 @@ class PdfAnalyzer:
         matrix = pymupdf.Matrix(zoom, zoom)
         pix = page.get_pixmap(matrix=matrix, alpha=False)
         pil_img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+        del pix
 
         ocr_blocks = self.ocr_service.extract_blocks(pil_img)
+        pil_img.close()
         result: list[ContentBlock] = []
         for item in ocr_blocks:
             clean = _clean_text(item.text)

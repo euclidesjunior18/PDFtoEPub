@@ -171,23 +171,30 @@
 
   function startPollingFallback(jobId) {
     if (pollTimer) return;
+    let consecutiveErrors = 0;
     pollTimer = setInterval(async () => {
       try {
         const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`, {
           cache: "no-store",
         });
         if (!res.ok) {
-          throw new Error("Não foi possível consultar o progresso da conversão.");
+          throw new Error(`HTTP ${res.status}`);
         }
+        consecutiveErrors = 0;
         const job = await res.json();
         handleJobSnapshot(job);
       } catch (err) {
-        stopMonitoring();
-        setUiBusy(false);
-        progressSection.classList.add("hidden");
-        showError(err.message || "Falha de comunicação com o servidor.");
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 6) {
+          stopMonitoring();
+          setUiBusy(false);
+          progressSection.classList.add("hidden");
+          showError(
+            "Conexão perdida com o servidor durante o processamento. Tente novamente ou reduza o intervalo de páginas."
+          );
+        }
       }
-    }, 1000);
+    }, 1200);
   }
 
   function monitorJob(jobId) {
