@@ -241,3 +241,22 @@ def test_real_magpi86_pdf_conversion(tmp_path: Path) -> None:
     text = assert_kindle_valid_epub(epub_path)
     # Drop cap "W" + "e like to think" on page 3 should be cleanly joined!
     assert "We like to think" in text
+
+
+def test_tesseract_tsv_parser_reconstructs_headings_and_paragraphs() -> None:
+    from app.services.ocr_service import _parse_tesseract_tsv
+
+    sample_tsv = (
+        "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+        "5\t1\t1\t1\t1\t1\t50\t40\t120\t36\t95\tCapítulo\n"
+        "5\t1\t1\t1\t1\t2\t180\t40\t80\t36\t94\tUm\n"
+        "5\t1\t2\t1\t1\t1\t50\t120\t90\t18\t92\tCon-\n"
+        "5\t1\t2\t1\t2\t1\t50\t145\t140\t18\t93\tversão\n"
+        "5\t1\t2\t1\t2\t2\t200\t145\t90\t18\t96\tKindle.\n"
+    )
+    blocks = _parse_tesseract_tsv(sample_tsv)
+    assert len(blocks) == 2
+    assert blocks[0].kind == "h2"
+    assert blocks[0].text == "Capítulo Um"
+    assert blocks[1].kind == "p"
+    assert blocks[1].text == "Conversão Kindle."

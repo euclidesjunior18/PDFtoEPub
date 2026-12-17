@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from flask import Blueprint, current_app, jsonify, render_template
 
+from app.services.ocr_service import OcrService
+
 main_bp = Blueprint("main", __name__)
 
 
@@ -17,4 +19,13 @@ def index():
 @main_bp.get("/health")
 def health():
     """Health check endpoint for Docker, Render, Railway, and load balancers."""
-    return jsonify({"status": "ok", "service": "pdf-to-epub-converter"}), 200
+    return (
+        jsonify(
+            {
+                "status": "ok",
+                "service": "pdf-to-epub-converter",
+                "ocr_backend": OcrService.get_shared().active_backend,
+            }
+        ),
+        200,
+    )

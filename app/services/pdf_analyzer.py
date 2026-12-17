@@ -204,7 +204,7 @@ class PdfAnalyzer:
                 if needs_ocr:
                     used_ocr = True
                     ocr_pages_count += 1
-                    ocr_blocks = self._extract_page_with_ocr(page)
+                    ocr_blocks = self._extract_page_with_ocr(page, language=language)
                     blocks.extend(ocr_blocks)
                     # If OCR yields nothing on a purely graphic page (e.g., cover/ad), preserve image
                     if not ocr_blocks and options.include_images:
@@ -231,6 +231,7 @@ class PdfAnalyzer:
                             image_counter=image_counter,
                             include_images=options.include_images,
                             ocr_embedded_images=options.ocr_embedded_images,
+                            language=language,
                         )
                         blocks.extend(img_blocks)
 
@@ -247,7 +248,9 @@ class PdfAnalyzer:
                     )
                 )
 
-                if step % 20 == 0:
+                if step % 5 == 0:
+                    pymupdf.TOOLS.store_shrink(100)
+                if step % 10 == 0:
                     gc.collect()
 
             if on_progress:
@@ -287,15 +290,17 @@ class PdfAnalyzer:
         drawings = page.get_drawings()
         return bool(images or len(drawings) > 5)
 
-    def _extract_page_with_ocr(self, page: pymupdf.Page) -> list[ContentBlock]:
-        """Render the PDF page at OCR DPI and reconstruct semantic blocks via RapidOCR."""
+    def _extract_page_with_ocr(
+        self, page: pymupdf.Page, *, language: str = "pt-BR"
+    ) -> list[ContentBlock]:
+        """Render the PDF page at OCR DPI and reconstruct semantic blocks via OCR."""
         zoom = self.ocr_dpi / 72.0
         matrix = pymupdf.Matrix(zoom, zoom)
         pix = page.get_pixmap(matrix=matrix, alpha=False)
         pil_img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
         del pix
 
-        ocr_blocks = self.ocr_service.extract_blocks(pil_img)
+        ocr_blocks = self.ocr_service.extract_blocks(pil_img, language=language)
         pil_img.close()
         result: list[ContentBlock] = []
         for item in ocr_blocks:
@@ -540,6 +545,7 @@ class PdfAnalyzer:
         image_counter: int,
         include_images: bool,
         ocr_embedded_images: bool,
+        language: str = "pt-BR",
     ) -> tuple[list[ContentBlock], int]:
         """Extract meaningful raster images from a page, optionally OCRing text inside them."""
         blocks: list[ContentBlock] = []
@@ -582,7 +588,9 @@ class PdfAnalyzer:
                         continue
 
                     if ocr_embedded_images and min(pil_rgb.size) >= 120:
-                        ocr_blocks = self.ocr_service.extract_blocks(pil_rgb, min_confidence=0.6)
+                        ocr_blocks = self.ocr_service.extract_blocks(
+                            pil_rgb, min_confidence=0.6, language=language
+                        )
                         extracted_text = " ".join(b.text for b in ocr_blocks).strip()
                         if len(extracted_text) >= 25:
                             clean_ocr = _clean_text(extracted_text)

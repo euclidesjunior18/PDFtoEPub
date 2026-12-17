@@ -1,13 +1,3 @@
----
-title: PDFtoEPUB Kindle Converter
-emoji: 📚
-colorFrom: blue
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # PDFtoEPUB — Conversor de PDF para EPUB (Kindle Ready + OCR)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
